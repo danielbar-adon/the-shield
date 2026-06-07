@@ -2,15 +2,15 @@ import type { Request, Response } from 'express'
 import Datastore from '@seald-io/nedb'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
+import { registerValidation, loginValidation } from '../validators/auth.validator.js'
+import { ZodError } from 'zod'
 
 const db = new (Datastore as any)({ filename: './users.db', autoload: true });
 const JWT_SECRET = 'SuperSecretHospitalKey2026'
 export const registerDoctor = async (req: Request, res: Response) => {
-    const { email, password } = req.body;
-    if (!email || !password) {
-        return res.status(400).json({ error: 'Email and password are required' })
-    }
     try {
+        const validatedData = registerValidation.parse(req.body)
+        const { email, password } = validatedData
         db.findOne({ email }, async (err: any, existingDoctor: any) => {
             if (err) {
                 return res.status(500).json({ error: 'Database error during registration check' })
@@ -33,18 +33,20 @@ export const registerDoctor = async (req: Request, res: Response) => {
         })
     }
     catch (error) {
+        if(error instanceof ZodError) {
+            return res.status(400).json({
+                error: 'Validation failed',
+                details: error.issues.map((issue: any) => issue.message)
+            })
+        }
         return res.status(500).json({ error: 'Internal server error during registration' })
     }
 };
 
 export const loginDoctor = async (req: Request, res: Response) => {
-    const { email, password } = req.body
-    
-    if (!email || !password) {
-        return res.status(400).json({ error: 'Email and password are required' })
-    }
-    
     try {
+        const validatedData = loginValidation.parse(req.body)
+        const { email, password } = validatedData
         db.findOne({ email }, async (err: any, doctor: any) => {
             if (err || !doctor) {
                 return res.status(401).json({ error: 'Invalid email or password' })
@@ -65,6 +67,12 @@ export const loginDoctor = async (req: Request, res: Response) => {
         })
     }
     catch (error) {
+        if(error instanceof ZodError) {
+            return res.status(400).json({
+                error: 'Validation failed',
+                details: error.issues.map((issue: any) => issue.message)
+            })
+        }
         return res.status(500).json({ error: 'Internal server error during login' })
     }
 }
