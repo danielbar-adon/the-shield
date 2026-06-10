@@ -76,3 +76,16 @@ export const loginDoctor = async (req: Request, res: Response) => {
         return res.status(500).json({ error: 'Internal server error during login' })
     }
 }
+export const verifyToken = async (req: Request, res: Response) => {
+    try {
+        const { token } = req.body
+        if(!token) {
+            return res.status(400).json({ valid: false, error: 'Token is required for verification' })
+        }
+        const decoded = jwt.verify(token, JWT_SECRET)
+        return res.status(200).json({ valid: true, user: decoded })
+    }
+    catch(error) {
+        return res.status(401).json({ valid: false, error: 'Invalid or expired token' })
+    }
+}
