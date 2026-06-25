@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: the_shield_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: the_shield_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - shield-network
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: the_shield_auth
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgres://postgres:mysecretpassword@postgres-db:5432/the_shield_db
+      - JWT_SECRET=supersecretjwtkeythatnobodycanfaking123!
+    networks:
+      - shield-network
+    depends_on:
+      - postgres-db
+
+  listings-service:
+    build:
+      context: ./listings-service
+      dockerfile: Dockerfile
+    container_name: the_shield_listings
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=postgres://postgres:mysecretpassword@postgres-db:5432/the_shield_db
+      - AUTH_SERVICE_URL=http://auth-service:3000
+    networks:
+      - shield-network
+    depends_on:
+      - postgres-db
+
+  worker-service:
+    build:
+      context: ./worker-service
+      dockerfile: Dockerfile
+    container_name: the_shield_worker
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+    networks:
+      - shield-network
+
+networks:
+  shield-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

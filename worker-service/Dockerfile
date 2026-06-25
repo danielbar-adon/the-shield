@@ -9,5 +9,6 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm install --omit=dev
-COPY --from=builder /app/*.js ./
-CMD ["node", "app.js"]
+COPY --from=builder /app/dist ./dist
+COPY package*.json ./dist/
+CMD ["node", "dist/app.js"]

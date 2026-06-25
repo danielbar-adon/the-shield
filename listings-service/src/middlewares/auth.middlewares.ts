@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express"
 import axios from 'axios'
 
-const AUTH_SERVICE_URL = 'http://localhost:3000/auth/verify'
+const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:3000'
 export const validateTokenMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization
     if(!authHeader || !authHeader.startsWith('Bearer')) {
@@ -12,7 +12,7 @@ export const validateTokenMiddleware = async (req: Request, res: Response, next:
         return res.status(401).json({ error: 'Access denied. Token is malformed.' })
     }
     try {
-        const response = await axios.post(AUTH_SERVICE_URL, { token })
+        const response = await axios.post(`${AUTH_SERVICE_URL}/api/auth/verify`, { token })
         if(response.data && response.data.valid) {
             (req as any).user = response.data.user
             return next()
