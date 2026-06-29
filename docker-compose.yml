@@ -60,6 +60,15 @@ services:
     networks:
       - shield-network
 
+  message-broker:
+    image: rabbitmq:3-management-alpine
+    container_name: the_shield_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - shield-network
+
 networks:
   shield-network:
     driver: bridge
