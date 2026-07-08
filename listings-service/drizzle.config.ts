@@ -4,7 +4,7 @@ export default defineConfig({
     dialect: 'postgresql',
     schema: './src/db/schema.ts',
     out: './drizzle',
-    tablesFilter: ["medical_documents"],
+    tablesFilter: ["the_shield_*"],
     dbCredentials: {
         url: process.env.DATABASE_URL!,
     },

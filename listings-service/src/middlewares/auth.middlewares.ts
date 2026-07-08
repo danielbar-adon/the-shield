@@ -12,7 +12,7 @@ export const validateTokenMiddleware = async (req: Request, res: Response, next:
         return res.status(401).json({ error: 'Access denied. Token is malformed.' })
     }
     try {
-        const response = await axios.post(`${AUTH_SERVICE_URL}/api/auth/verify`, { token })
+        const response = await axios.post(`${AUTH_SERVICE_URL}/auth/verify`, { token })
         if(response.data && response.data.valid) {
             (req as any).user = response.data.user
             return next()

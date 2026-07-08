@@ -1,5 +1,5 @@
 import { pgTable, uuid, text, timestamp } from "drizzle-orm/pg-core"
-export const listings = pgTable('medical_documents', {
+export const listings = pgTable('the_shield_listings', {
     id: uuid('id').defaultRandom().primaryKey(),
     patientName: text('patient_name').notNull(),
     documentType: text('document_type').notNull(),

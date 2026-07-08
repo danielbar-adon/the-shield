@@ -3,6 +3,7 @@ import { db } from "../db/index.js"
 import { listings } from "../db/schema.js"
 import { eq } from "drizzle-orm"
 import { AppError } from "src/utils/appError.js"
+import { getRabbitChannel } from "src/utils/rabbit.js";
 
 export const createMedicalRecord = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -20,6 +21,17 @@ export const createMedicalRecord = async (req: Request, res: Response, next: Nex
         }).returning()
         if (!newRecord) {
             throw new AppError("Failed to save medical document to database", 500)
+        }
+        try {
+            const channel = getRabbitChannel()
+            const queueName = 'medical_records_queue'
+            await channel.assertQueue(queueName, { durable: true })
+            const messagePayload = Buffer.from(JSON.stringify(newRecord))
+            channel.sendToQueue(queueName, messagePayload, { persistent: true })
+            console.log(`🚀 [Publisher] Securely injected medical record for ${patientName} into queue: ${queueName}`)
+        }
+        catch(rabbitError){
+            console.error('⚠️ [Publisher Error] Failed to stream to message broker:', rabbitError)
         }
         return res.status(201).json({
             status: 'success',
