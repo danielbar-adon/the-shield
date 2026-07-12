@@ -1,7 +1,8 @@
 import 'dotenv/config'
 import express from 'express'
 import type { Request, Response } from 'express'
-import { connectRabbitMQ } from './utils/rabbit.js'
+import { connectRabbitMQ } from './src/utils/rabbit.js'
+import { startMedicalConsumer } from './src/utils/consumer.js'
 
 const app = express()
 const PORT = 3002
@@ -12,6 +13,7 @@ app.get('/health', (req: Request, res: Response) => {
 const startWorker = async () => {
     try {
         await connectRabbitMQ()
+        await startMedicalConsumer()
         app.listen(PORT, () => {
             console.log(`⚙️ Worker Service listening on port ${PORT}`)
         })
