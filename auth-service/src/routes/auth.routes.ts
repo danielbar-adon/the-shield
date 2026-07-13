@@ -9,4 +9,5 @@ router.post('/verify', verifyToken)
 router.get('/health', (req: Request, res: Response) => {
     res.json({ status: 'Auth Service is running securely!' });
 })
+
 export default router

@@ -71,4 +71,21 @@ export const updateMedicalRecord = async (req: Request, res: Response, next: Nex
         next(error)
     }
 }
+export const getDoctorMedicalRecords = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const activeDoctor = (req as any).user
+        const doctorRecords = await db
+        .select()
+        .from(listings)
+        .where(eq(listings.doctorId, activeDoctor.id))
+        return res.status(200).json({
+            status: 'success',
+            results: doctorRecords.length,
+            records: doctorRecords
+        })
+    }
+    catch(error) {
+        next(error)
+    }
+}
 

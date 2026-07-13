@@ -6,6 +6,7 @@ export const listings = pgTable('the_shield_listings', {
     fileUrl: text('file_url').notNull(),
     status: text('status').default('pending').notNull(),
     doctorId: uuid('doctor_id').notNull(),
+    aiResult: text('ai_result'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

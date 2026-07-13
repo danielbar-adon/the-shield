@@ -2,7 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import type { Request, Response } from 'express'
 import { validateTokenMiddleware } from './src/middlewares/auth.middlewares.js'
-import { createMedicalRecord, updateMedicalRecord } from './src/controllers/listings.controller.js'
+import listingsRouter from 'src/routes/listings.router.js'
 import { globalErrorHandler } from 'src/middlewares/errorHandler.middleware.js'
 import { connectRabbitMQ } from 'src/utils/rabbit.js'
 
@@ -12,8 +12,7 @@ app.use(express.json())
 app.get('/health', (req: Request, res: Response) => {
     res.json({ status: 'Listings Service is running and ready for medical records!' })
 })
-app.post('/medical-records', validateTokenMiddleware, createMedicalRecord)
-app.put('/medical-records/:id', validateTokenMiddleware, updateMedicalRecord)
+app.use('/medical-records', listingsRouter)
 app.use(globalErrorHandler)
 const startServer = async () => {
     try {
