@@ -1,27 +1,23 @@
 import 'dotenv/config'
 import express from 'express'
-import cors from 'cors'
+import { rateLimit } from 'express-rate-limit'
 import authRoutes from './src/routes/auth.routes.js'
 import { globalErrorHandler } from './src/middlewares/errorHandler.middleware.js'
 
 const app = express()
+app.set('trust proxy', 1)
 const PORT = 3000
-const allowedOrigins = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173'
-]
-app.use(cors({
-    origin: (origin, callback) => {
-        if(!origin) return callback(null, true)
-        if(allowedOrigins.includes(origin)) {
-            return callback(null, true)
-        }
-        else {
-            return callback(new Error('🛡️ [CORS Blocked] Unauthorized domain attempted to breach The Shield!'))
-        }
+const authLimiter = rateLimit({
+    windowMs: 1 * 60 * 1000,
+    max: 5,
+    message: {
+        status: 'error',
+        message: '🛡️ [DDoS Blocked] Too many attempts from this IP! The Shield is locking you out for 1 minute.'
     },
-    credentials: true
-}))
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+app.use(authLimiter)
 app.use(express.json())
 app.use('/auth', authRoutes)
 app.use(globalErrorHandler)
