@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express"
 import { AppError } from "src/utils/appError.js"
+import { logger } from "src/utils/logger.js"
 
 export const globalErrorHandler = (
     err: Error,
@@ -8,12 +9,13 @@ export const globalErrorHandler = (
     next: NextFunction 
 ) => {
     if (err instanceof AppError) {
+      logger.warn(`[Operational Error] ${err.statusCode} - ${err.message}`)
         return res.status(err.statusCode).json({
-          status: err.statusCode >= 400 && err.statusCode < 500 ? 'fail' : 'error',
+          status: err.status,
           message: err.message,
-        });
+        })
       }
-    console.error('UNEXPECTED LISTINGS ERROR:', err)
+      logger.error(`[CRITICAL SYSTEM ERROR] ${err.stack || err.message}`)
     return res.status(500).json({
     status: 'error',
     message: 'Internal server error. Something went wrong inside the medical records archive!',

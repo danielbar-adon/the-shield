@@ -3,6 +3,8 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import authRoutes from './src/routes/auth.routes.js'
 import { globalErrorHandler } from './src/middlewares/errorHandler.middleware.js'
+import { logger } from './src/utils/logger.js'
+
 
 const app = express()
 app.set('trust proxy', 1)
@@ -22,5 +24,5 @@ app.use(express.json())
 app.use('/auth', authRoutes)
 app.use(globalErrorHandler)
 app.listen(PORT, () => {
-    console.log(`🚀 The Shield is officially ALIVE on port 3000!`)
+    logger.info(`🚀 The Shield is officially ALIVE on port ${PORT}!`)
 })

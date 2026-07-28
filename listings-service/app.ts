@@ -6,6 +6,8 @@ import { validateTokenMiddleware } from './src/middlewares/auth.middlewares.js'
 import listingsRouter from 'src/routes/listings.router.js'
 import { globalErrorHandler } from 'src/middlewares/errorHandler.middleware.js'
 import { connectRabbitMQ } from 'src/utils/rabbit.js'
+import { logger } from './src/utils/logger.js'
+
 
 const app = express()
 app.set('trust proxy', 1)
@@ -29,7 +31,7 @@ app.use('/medical-records', listingsRouter)
 app.use(globalErrorHandler)
 const startServer = async () => {
     app.listen(PORT, () => {
-        console.log(`📋 Listings Service listening on port ${PORT}`)
+        logger.info(`📋 Listings Service listening on port ${PORT}`)
     })
     try {
         await connectRabbitMQ()
