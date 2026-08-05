@@ -3,18 +3,22 @@ import { db } from "../db/index.js"
 import { listings } from "../db/schema.js"
 import { eq } from "drizzle-orm"
 import { AppError } from "src/utils/appError.js"
-import { getRabbitChannel } from "src/utils/rabbit.js";
+import { getRabbitChannel } from "src/utils/rabbit.js"
+import { logger } from "src/utils/logger.js"
+import { createListingValidation } from "src/validators/listings.validator.js"
+import DOMPurify from "isomorphic-dompurify"
+
 
 export const createMedicalRecord = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        const validatedData = createListingValidation.parse(req.body)
+        const { patientName, documentType, fileUrl } = validatedData
+        const sanitizedPatientName = DOMPurify.sanitize(patientName)
+        const sanitizedDocumentType = DOMPurify.sanitize(documentType)
         const activeDoctor = (req as any).user
-        const { patientName, documentType, fileUrl } = req.body
-        if (!patientName || !documentType || !fileUrl) {
-            throw new AppError("Missing required medical document fields", 400)
-        }
         const [newRecord] = await db.insert(listings).values({
-            patientName,
-            documentType,
+            patientName: sanitizedPatientName,
+            documentType: sanitizedDocumentType,
             fileUrl,
             status: "pending",
             doctorId: activeDoctor.id,
@@ -28,10 +32,10 @@ export const createMedicalRecord = async (req: Request, res: Response, next: Nex
             await channel.assertQueue(queueName, { durable: true })
             const messagePayload = Buffer.from(JSON.stringify(newRecord))
             channel.sendToQueue(queueName, messagePayload, { persistent: true })
-            console.log(`🚀 [Publisher] Securely injected medical record for ${patientName} into queue: ${queueName}`)
+            logger.info(`🚀 [Publisher] Securely injected medical record for ${sanitizedPatientName} into queue: ${queueName}`)
         }
         catch(rabbitError){
-            console.error('⚠️ [Publisher Error] Failed to stream to message broker:', rabbitError)
+            logger.error(`⚠️ [Publisher Error] Failed to stream to message broker: ${rabbitError}`)
         }
         return res.status(201).json({
             status: 'success',
@@ -74,10 +78,12 @@ export const updateMedicalRecord = async (req: Request, res: Response, next: Nex
 export const getDoctorMedicalRecords = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const activeDoctor = (req as any).user
+        logger.info(`🔍 Short-Circuit Route: Doctor ${activeDoctor.id} is fetching all medical records from PostgreSQL...`)
         const doctorRecords = await db
         .select()
         .from(listings)
         .where(eq(listings.doctorId, activeDoctor.id))
+        logger.info(`✨ Successfully retrieved ${doctorRecords.length} records from archive for doctor ${activeDoctor.id}`)
         return res.status(200).json({
             status: 'success',
             results: doctorRecords.length,

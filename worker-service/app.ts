@@ -3,6 +3,7 @@ import express from 'express'
 import type { Request, Response } from 'express'
 import { connectRabbitMQ } from './src/utils/rabbit.js'
 import { startMedicalConsumer } from './src/utils/consumer.js'
+import { logger } from './src/utils/logger.js'
 
 const app = express()
 const PORT = 3002
@@ -15,11 +16,11 @@ const startWorker = async () => {
         await connectRabbitMQ()
         await startMedicalConsumer()
         app.listen(PORT, () => {
-            console.log(`⚙️ Worker Service listening on port ${PORT}`)
+            logger.info(`⚙️ Worker Service listening on port ${PORT}`)
         })
     }
     catch(error) {
-        console.error('💥 Worker failed to start due to infrastructure loss:', error);
+        logger.error(`💥 Worker failed to start due to infrastructure loss: ${error}`)
         process.exit(1)
     }
 }

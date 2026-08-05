@@ -7,7 +7,7 @@ import { db } from '../db/index.js'
 import { users } from '../db/schema.js'
 import { eq } from 'drizzle-orm'
 
-const JWT_SECRET = 'SuperSecretHospitalKey2026'
+const JWT_SECRET = process.env.JWT_SECRET || 'SuperSecretHospitalKey2026'
 export const registerDoctor = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const validatedData = registerValidation.parse(req.body)

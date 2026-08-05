@@ -90,6 +90,26 @@ services:
     networks:
       - shield-network
 
+  log-aggregator:
+    image: amir20/dozzle:latest
+    container_name: the_shield_dozzle
+    ports:
+      - "8888:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - shield-network
+
+  metrics-monitor:
+    image: prom/prometheus:latest
+    container_name: the_shield_prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - shield-network
+
 networks:
   shield-network:
     driver: bridge
