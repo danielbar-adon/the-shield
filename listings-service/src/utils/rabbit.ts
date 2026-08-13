@@ -5,7 +5,7 @@ let connection: any
 let channel: amqp.Channel
 export const connectRabbitMQ = async (): Promise<void> => { 
     try {
-        const brokerUrl = 'amqp://message-broker:5672'
+        const brokerUrl = process.env.RABBITMQ_URL as string
         logger.info(`🔌 Attempting to connect to RabbitMQ at: ${brokerUrl}...`)
         connection = await amqp.connect(brokerUrl)
         channel = await connection.createChannel()

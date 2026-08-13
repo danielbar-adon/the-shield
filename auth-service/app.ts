@@ -8,7 +8,7 @@ import { logger } from './src/utils/logger.js'
 
 const app = express()
 app.set('trust proxy', 1)
-const PORT = 3000
+const PORT = process.env.AUTH_PORT
 const authLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
     max: 5,

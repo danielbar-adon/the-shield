@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express"
 import axios from 'axios'
 
-const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:3000'
+const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL
 export const validateTokenMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization
     if(!authHeader || !authHeader.startsWith('Bearer')) {

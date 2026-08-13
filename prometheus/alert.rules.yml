@@ -1,0 +1,11 @@
+groups:
+  - name: shield_infrastructure_alerts
+    rules:
+      - alert: ListingsServiceCpuHighAlert
+        expr: rate(process_cpu_seconds_total[1m]) > 0.8
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 EMERGENCY: Listings Service CPU overload detected in hospital network!"
+          description: "The Listings Service container CPU utilization has exceeded 80% for more than 10 seconds continuous."

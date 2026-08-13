@@ -6,7 +6,7 @@ import { startMedicalConsumer } from './src/utils/consumer.js'
 import { logger } from './src/utils/logger.js'
 
 const app = express()
-const PORT = 3002
+const PORT = process.env.WORKER_PORT
 app.use(express.json())
 app.get('/health', (req: Request, res: Response) => {
     res.json({ status: 'Worker Service is running and ready for heavy medical tasks!' })

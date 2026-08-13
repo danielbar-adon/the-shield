@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import pg from 'pg'
 import { logger } from "../utils/logger.js"
 
-const databaseUrl = process.env.DATABASE_URL || 'postgres://postgres:mysecretpassword@postgres-db:5432/the_shield_db'
+const databaseUrl = process.env.DATABASE_URL
 const pool = new pg.Pool({
     connectionString: databaseUrl,
 })

@@ -2,9 +2,6 @@ node_modules/
 dist/
 .DS_Store
 *.db
-*.js
-*.js.map
-*.d.ts
-*.d.ts.map
+.env
 !auth-service/drizzle.config.ts
 !listings-service/drizzle.config.ts

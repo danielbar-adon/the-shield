@@ -10,7 +10,7 @@ import { logger } from './src/utils/logger.js'
 
 const app = express()
 app.set('trust proxy', 1)
-const PORT = 3001
+const PORT = process.env.LISTINGS_PORT
 const listingsLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
     max: 5,
