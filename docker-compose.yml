@@ -66,6 +66,11 @@ services:
       - RABBITMQ_URL=${RABBITMQ_URL}
     volumes:
       - ./worker-service/logs:/app/logs
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
     networks:
       - shield-network
     depends_on:

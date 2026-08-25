@@ -15,10 +15,21 @@ const listingsTable = pgTable('the_shield_listings', {
 export const startMedicalConsumer = async (): Promise<void> => {
     try {
         const channel = getRabbitChannel()
-        const queueName = 'medical_records_queue'
-        await channel.assertQueue(queueName, { durable: true })
-        logger.info(`📡 Worker is actively listening and waiting for tasks in queue: ${queueName}`)
-        await channel.consume(queueName, async (message) => {
+        const mainQueue = 'medical_records_queue'
+        const dlxExchange = 'medical_records_dlx'
+        const dlqQueue = 'medical_records_dlq'
+        await channel.assertExchange(dlxExchange, 'direct', { durable: true })
+        await channel.assertQueue(dlqQueue, { durable: true })
+        await channel.bindQueue(dlqQueue, dlxExchange, 'dead_letter_routing_key')
+        await channel.assertQueue(mainQueue, { 
+            durable: true,
+            arguments: {
+                'x-dead-letter-exchange': dlxExchange,
+                'x-dead-letter-routing-key': 'dead_letter_routing_key'
+            }
+        })
+        logger.info(`📡 Worker setup completed. Listening in: ${mainQueue} | Poison Safe-Vault active in: ${dlqQueue}`)
+        await channel.consume(mainQueue, async (message) => {
             if (!message) return
             try {
                 const jsonText = message.content.toString()
@@ -64,8 +75,8 @@ export const startMedicalConsumer = async (): Promise<void> => {
                 channel.ack(message)
             }
             catch (processingError) {
-                logger.error(`❌ [Consumer Error] Failed to process message content: ${processingError}`)
-                channel.nack(message, false, true);
+                logger.error(`❌ [Consumer Error] Processing failed. Purgiing message from main queue to DLQ Vault: ${processingError}`)
+                channel.nack(message, false, false);
             }
         }, { noAck: false })
     }
