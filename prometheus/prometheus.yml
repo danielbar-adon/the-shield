@@ -13,3 +13,11 @@ scrape_configs:
   - job_name: 'listings-service-metrics'
     static_configs:
       - targets: ['listings-service:3001']
+
+  - job_name: 'auth-service-metrics'
+    static_configs:
+      - targets: ['auth-service:3000']
+
+  - job_name: 'worker-service-metrics'
+    static_configs:
+      - targets: ['worker-service:3002']
