@@ -2,15 +2,16 @@ import 'dotenv/config'
 import express from 'express'
 import type { Request, Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
+import client from 'prom-client'
 import listingsRouter from 'src/routes/listings.router.js'
 import { globalErrorHandler } from 'src/middlewares/errorHandler.middleware.js'
 import { connectRabbitMQ } from 'src/utils/rabbit.js'
 import { logger } from './src/utils/logger.js'
 
-
 const app = express()
 app.set('trust proxy', 1)
 const PORT = process.env.LISTINGS_PORT
+client.collectDefaultMetrics()
 const listingsLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
     max: 5,
@@ -21,7 +22,7 @@ const listingsLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req: Request) => {
-        return req.path === '/metrics' || req.headers['user-agent']?.includes('Prometheus') === true;
+        return req.path === '/metrics' || req.headers['user-agent']?.includes('Prometheus') === true
     }
 })
 app.use(listingsLimiter)
@@ -29,9 +30,9 @@ app.use(express.json())
 app.get('/health', (req: Request, res: Response) => {
     res.json({ status: 'Listings Service is running and ready for medical records!' })
 })
-app.get('/metrics', (req: Request, res: Response) => {
-    res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
-    res.send(`# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.\n# TYPE process_cpu_seconds_total counter\nprocess_cpu_seconds_total 0.42\n`)
+app.get('/metrics', async (req: Request, res: Response) => {
+    res.set('Content-Type', client.register.contentType)
+    res.send(await client.register.metrics())
 })
 app.use('/medical-records', listingsRouter)
 app.use(globalErrorHandler)
