@@ -5,3 +5,9 @@ dist/
 .env
 !auth-service/drizzle.config.ts
 !listings-service/drizzle.config.ts
+# Terraform files
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+target-code.txt

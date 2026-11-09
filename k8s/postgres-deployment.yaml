@@ -1,15 +1,17 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: postgres-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 5Gi
-
----
+# =========================================================
+# קוד הדיסק של אמזון שמרנו בצד בהערה למחר:
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: postgres-pvc
+# spec:
+#   storageClassName: ebs-gp3
+#   accessModes:
+#     - ReadWriteOnce
+#   resources:
+#     requests:
+#       storage: 5Gi
+# =========================================================
 
 apiVersion: apps/v1
 kind: Deployment
@@ -36,24 +38,24 @@ spec:
             - name: POSTGRES_DB
               value: the_shield_db
             - name: POSTGRES_USER
-              value: postgres_admin
+              value: postgres
             - name: POSTGRES_PASSWORD
-              value: ShieldPassword123!
+              value: mysecretpassword
           volumeMounts:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
-
       volumes:
         - name: postgres-storage
-          persistentVolumeClaim:
-            claimName: postgres-pvc
+          hostPath:                 
+            path: /data/postgres
+            type: DirectoryOrCreate
 
 ---
 
 apiVersion: v1
 kind: Service
 metadata:
-  name: postgres-service
+  name: postgres-db
 spec:
   type: ClusterIP
   selector:

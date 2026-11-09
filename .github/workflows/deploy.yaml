@@ -1,0 +1,60 @@
+name: Deploy The Shield to AWS EKS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Tag, and Push Auth Service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-auth-service:latest ./auth-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-auth-service:latest
+
+      - name: Build, Tag, and Push Listings Service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-listings-service:latest ./listings-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-listings-service:latest
+
+      - name: Build, Tag, and Push Worker Service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-worker-service:latest ./worker-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-worker-service:latest
+
+      - name: Update Kubeconfig
+        run: |
+          aws eks update-kubeconfig --region eu-central-1 --name the-shield-eks
+
+      - name: Deploy to EKS Cluster
+        run: |
+          cd k8s
+          kubectl apply -f postgres-deployment.yaml
+          kubectl apply -f rabbitmq-deployment.yaml
+          kubectl apply -f nginx-deployment.yaml
+          kubectl apply -f auth-deployment.yaml
+          kubectl apply -f listings-deployment.yaml
+          kubectl apply -f worker-deployment.yaml

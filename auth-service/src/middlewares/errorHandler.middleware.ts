@@ -10,12 +10,13 @@ export const globalErrorHandler = (
     next: NextFunction
 ) => {
     if(err instanceof AppError) {
-        logger.warn(`[Operational Error] ${err.statusCode} - ${err.message}`)
+        logger.warn(err)
         return res.status(err.statusCode).json({
             status: err.status,
             message: err.message
         })
     }
+    
     if(err instanceof ZodError) {
         const details = err.issues.map((issue) => issue.message)
         logger.warn(`[Validation Failed] 400 - Issues: ${details.join(', ')}`)
@@ -23,10 +24,10 @@ export const globalErrorHandler = (
             status: 'fail',
             error: 'Validation failed',
             details: details
-            
         })
     }
-    logger.error(`[CRITICAL SYSTEM ERROR] ${err.stack || err.message}`)
+    
+    logger.error(err)
     return res.status(500).json({
         status: 'error',
         message: 'Internal server error. Something went wrong on our shield!',

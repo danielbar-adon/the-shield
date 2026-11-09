@@ -1,11 +1,14 @@
 import winston from 'winston'
 
 const logFormat = winston.format.combine(
+    winston.format.errors({ stack: true }), 
     winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    winston.format.printf(({ timestamp, level, message }) => {
-        return `[${timestamp}] [${level.toUpperCase()}]: ${message}`
+    winston.format.printf(({ timestamp, level, message, stack }) => {
+        const logContent = stack ? stack : message;
+        return `[${timestamp}] [${level.toUpperCase()}]: ${logContent}`
     })
 )
+
 export const logger = winston.createLogger({
     level: 'info',
     format: logFormat,
