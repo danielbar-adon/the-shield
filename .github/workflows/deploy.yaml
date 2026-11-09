@@ -52,9 +52,4 @@ jobs:
       - name: Deploy to EKS Cluster
         run: |
           cd k8s
-          kubectl apply -f postgres-deployment.yaml
-          kubectl apply -f rabbitmq-deployment.yaml
-          kubectl apply -f nginx-deployment.yaml
-          kubectl apply -f auth-deployment.yaml
-          kubectl apply -f listings-deployment.yaml
-          kubectl apply -f worker-deployment.yaml
+          kubectl apply -f .
