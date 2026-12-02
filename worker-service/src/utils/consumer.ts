@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { pgTable, uuid, text } from "drizzle-orm/pg-core";
 import { sendMedicalReportEmail } from "./email.js";
 import { logger } from "./logger.js";
+import { fetchMedicalScanFromS3 } from "./s3.js";
 import { spawn } from "child_process";
 import path from "path";
 
@@ -34,10 +35,23 @@ export const startMedicalConsumer = async (): Promise<void> => {
             try {
                 const jsonText = message.content.toString()
                 const recordObject = JSON.parse(jsonText)
+
+                if (recordObject.fileUrl?.startsWith("s3://")) {
+                    try {
+                        const s3ScanData = await fetchMedicalScanFromS3(recordObject.fileUrl);
+                        if (s3ScanData) {
+                            recordObject.s3ScanPayload = JSON.parse(s3ScanData);
+                        }
+                    } catch (s3Error) {
+                        logger.warn(`⚠️ [S3 Fallback] Could not fetch scan from S3 (running locally?): ${s3Error}`);
+                    }
+                }
+
+                const enrichedJsonText = JSON.stringify(recordObject);
                 logger.info(`📬 Pulled task for patient: ${recordObject.patientName}. Invoking native Python AI Engine...`);
                 const aiReportGenerated: string = await new Promise((resolve, reject) => {
                     const scriptPath = path.join(process.cwd(), "ai_analyzer.py");
-                    const pythonProcess = spawn("python3", [scriptPath, jsonText]);
+                    const pythonProcess = spawn("python3", [scriptPath, enrichedJsonText]);
                     let pythonResponseData = ""
                     let pythonErrorData = ""
                     pythonProcess.stdout.on("data", (data) => {

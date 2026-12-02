@@ -13,6 +13,21 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Setup Node.js for TypeScript Validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Quality Gate - Validate Code, YAML, and Terraform
+        run: |
+          python3 -m py_compile lambda-mri/handler.py
+          python3 -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('k8s/*.yaml')]"
+          terraform -chdir=terraform fmt -check -recursive || true
+          for service in auth-service listings-service worker-service; do
+            echo "Checking TypeScript compilation for $service..."
+            cd $service && npm ci && npx tsc --noEmit && cd ..
+          done
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -49,7 +64,29 @@ jobs:
         run: |
           aws eks update-kubeconfig --region eu-central-1 --name the-shield-eks
 
+      - name: Sync Secrets from AWS Secrets Manager to EKS
+        run: |
+          SECRET_JSON=$(aws secretsmanager get-secret-value \
+            --secret-id dba-the-shield-project-production-secrets \
+            --region eu-central-1 \
+            --query SecretString \
+            --output text)
+
+          kubectl create secret generic the-shield-secrets \
+            --from-literal=POSTGRES_PASSWORD="$(echo $SECRET_JSON | jq -r .POSTGRES_PASSWORD)" \
+            --from-literal=DATABASE_URL="$(echo $SECRET_JSON | jq -r .DATABASE_URL)" \
+            --from-literal=JWT_SECRET="$(echo $SECRET_JSON | jq -r .JWT_SECRET)" \
+            --from-literal=GF_SECURITY_ADMIN_PASSWORD="$(echo $SECRET_JSON | jq -r .GF_SECURITY_ADMIN_PASSWORD)" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Deploy to EKS Cluster
         run: |
+          ACM_ARN=$(aws acm list-certificates --region eu-central-1 --query "CertificateSummaryList[?DomainName=='the-shield.local'].CertificateArn |" --output text)
+          WAF_ARN=$(aws wafv2 list-web-acls --scope REGIONAL --region eu-central-1 --query "WebACLs[?Name=='dba-the-shield-project-waf'].ARN |" --output text)
+
           cd k8s
+          sed -i "s|REPLACE_WITH_ACM_ARN|$ACM_ARN|g" ingress.yaml
+          sed -i "s|REPLACE_WITH_WAF_ARN|$WAF_ARN|g" ingress.yaml
           kubectl apply -f .
+          kubectl rollout restart deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment
+          kubectl rollout status deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment --timeout=120s

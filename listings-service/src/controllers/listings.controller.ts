@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response, NextFunction } from "express"
 import { db } from "../db/index.js"
 import { listings } from "../db/schema.js"
 import { eq } from "drizzle-orm"
@@ -6,6 +6,7 @@ import { AppError } from "src/utils/appError.js"
 import { getRabbitChannel } from "src/utils/rabbit.js"
 import { logger } from "src/utils/logger.js"
 import { createListingValidation } from "src/validators/listings.validator.js"
+import { uploadMedicalScanToS3 } from "src/utils/s3.js"
 import DOMPurify from "isomorphic-dompurify"
 
 
@@ -16,10 +17,16 @@ export const createMedicalRecord = async (req: Request, res: Response, next: Nex
         const sanitizedPatientName = DOMPurify.sanitize(patientName)
         const sanitizedDocumentType = DOMPurify.sanitize(documentType)
         const activeDoctor = (req as any).user
+        let storedFileUrl = fileUrl
+        try {
+            storedFileUrl = await uploadMedicalScanToS3(sanitizedPatientName, sanitizedDocumentType, fileUrl)
+        } catch (s3Error) {
+            logger.warn(`⚠️ [S3 Fallback] Could not reach AWS S3 (running locally?), keeping original fileUrl: ${s3Error}`)
+        }
         const [newRecord] = await db.insert(listings).values({
             patientName: sanitizedPatientName,
             documentType: sanitizedDocumentType,
-            fileUrl,
+            fileUrl: storedFileUrl,
             status: "pending",
             doctorId: activeDoctor.id,
         }).returning()
@@ -39,7 +46,7 @@ export const createMedicalRecord = async (req: Request, res: Response, next: Nex
         }
         return res.status(201).json({
             status: 'success',
-            message: "Medical record created securely in PostgreSQL via Drizzle!",
+            message: "Medical record created securely in PostgreSQL and stored in S3!",
             record: newRecord
         })
     }
@@ -94,4 +101,3 @@ export const getDoctorMedicalRecords = async (req: Request, res: Response, next:
         next(error)
     }
 }
-

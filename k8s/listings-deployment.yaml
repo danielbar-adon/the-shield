@@ -25,15 +25,25 @@ spec:
           image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-listings-service:latest
           ports:
             - containerPort: 3001
-          env:                             
-            - name: DATABASE_URL
-              value: postgres://postgres:mysecretpassword@postgres-db:5432/the_shield_db
-            - name: RABBITMQ_URL
-              value: amqp://message-broker
+          env:
             - name: PORT
               value: "3001"
             - name: NODE_ENV
-              value: production   
+              value: production
+            - name: RABBITMQ_URL
+              value: amqp://message-broker
+            - name: AUTH_SERVICE_URL
+              value: http://auth-service
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: the-shield-secrets
+                  key: DATABASE_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: the-shield-secrets
+                  key: JWT_SECRET   
 
 ---
 

@@ -18,9 +18,26 @@ spec:
         - name: ecr-registry-secret
       containers:
         - name: auth-container
-          image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-auth-service:latest
+          image: ://amazonaws.com
           ports:
             - containerPort: 3000
+          env:
+            - name: AUTH_PORT
+              value: "3000"
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: production
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: the-shield-secrets
+                  key: DATABASE_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: the-shield-secrets
+                  key: JWT_SECRET
 
 ---
 
