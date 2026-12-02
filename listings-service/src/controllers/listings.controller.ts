@@ -35,11 +35,24 @@ export const createMedicalRecord = async (req: Request, res: Response, next: Nex
         }
         try {
             const channel = getRabbitChannel()
-            const queueName = 'medical_records_queue'
-            await channel.assertQueue(queueName, { durable: true })
+            const mainQueue = 'medical_records_queue'
+            const dlxExchange = 'medical_records_dlx'
+            const dlqQueue = 'medical_records_dlq'
+
+            await channel.assertExchange(dlxExchange, 'direct', { durable: true })
+            await channel.assertQueue(dlqQueue, { durable: true })
+            await channel.bindQueue(dlqQueue, dlxExchange, 'dead_letter_routing_key')
+            await channel.assertQueue(mainQueue, {
+                durable: true,
+                arguments: {
+                    'x-dead-letter-exchange': dlxExchange,
+                    'x-dead-letter-routing-key': 'dead_letter_routing_key'
+                }
+            })
+
             const messagePayload = Buffer.from(JSON.stringify(newRecord))
-            channel.sendToQueue(queueName, messagePayload, { persistent: true })
-            logger.info(`🚀 [Publisher] Securely injected medical record for ${sanitizedPatientName} into queue: ${queueName}`)
+            channel.sendToQueue(mainQueue, messagePayload, { persistent: true })
+            logger.info(`🚀 [Publisher] Securely injected medical record for ${sanitizedPatientName} into queue: ${mainQueue}`)
         }
         catch(rabbitError){
             logger.error(`⚠️ [Publisher Error] Failed to stream to message broker: ${rabbitError}`)
