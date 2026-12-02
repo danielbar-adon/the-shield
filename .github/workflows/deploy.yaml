@@ -89,4 +89,4 @@ jobs:
           sed -i "s|REPLACE_WITH_WAF_ARN|$WAF_ARN|g" ingress.yaml
           kubectl apply -f .
           kubectl rollout restart deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment
-          kubectl rollout status deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment --timeout=120s
+          kubectl rollout status deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment --timeout=300s
