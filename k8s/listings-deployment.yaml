@@ -1,3 +1,13 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: s3-mri-sa
+  namespace: default
+  annotations:
+    ://amazonaws.com: arn:aws:iam::909929450229:role/DBA-The-Shield-Project-s3-mri-irsa-role
+
+---
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,6 +24,7 @@ spec:
       labels:
         app: listings
     spec:
+      serviceAccountName: s3-mri-sa    
       imagePullSecrets:
         - name: ecr-registry-secret
       initContainers:                  

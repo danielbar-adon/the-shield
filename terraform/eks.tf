@@ -122,9 +122,30 @@ resource "aws_eks_addon" "ebs_csi_driver" {
   ]
 }
 
+resource "aws_iam_role" "s3_mri_irsa_role" {
+  name = "${var.project_name}-s3-mri-irsa-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Federated = aws_iam_openid_connect_provider.eks_oidc.arn
+      }
+      Action = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "${replace(aws_iam_openid_connect_provider.eks_oidc.url, "https://", "")}:sub" = "system:serviceaccount:default:s3-mri-sa"
+          "${replace(aws_iam_openid_connect_provider.eks_oidc.url, "https://", "")}:aud" = "sts.amazonaws.com"
+        }
+      }
+    }]
+  })
+}
+
 resource "aws_iam_role_policy" "eks_s3_mri_access" {
   name = "${var.project_name}-eks-s3-mri-access"
-  role = aws_iam_role.eks_node_role.id
+  role = aws_iam_role.s3_mri_irsa_role.id
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -142,4 +163,8 @@ resource "aws_iam_role_policy" "eks_s3_mri_access" {
       ]
     }]
   })
+}
+
+output "s3_mri_role_arn" {
+  value = aws_iam_role.s3_mri_irsa_role.arn
 }
