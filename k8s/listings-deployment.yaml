@@ -4,7 +4,7 @@ metadata:
   name: s3-mri-sa
   namespace: default
   annotations:
-    ://amazonaws.com: arn:aws:iam::909929450229:role/DBA-The-Shield-Project-s3-mri-irsa-role
+    eks.amazonaws.com/role-arn: arn:aws:iam::909929450229:role/DBA-The-Shield-Project-s3-mri-irsa-role
 
 ---
 
