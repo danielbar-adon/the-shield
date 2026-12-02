@@ -81,8 +81,8 @@ jobs:
 
       - name: Deploy to EKS Cluster
         run: |
-          ACM_ARN=$(aws acm list-certificates --region eu-central-1 --query "CertificateSummaryList[?DomainName=='the-shield.local'].CertificateArn |" --output text)
-          WAF_ARN=$(aws wafv2 list-web-acls --scope REGIONAL --region eu-central-1 --query "WebACLs[?Name=='dba-the-shield-project-waf'].ARN |" --output text)
+          ACM_ARN=$(aws acm list-certificates --region eu-central-1 --query "CertificateSummaryList[?DomainName=='the-shield.local'].CertificateArn" --output text)
+          WAF_ARN=$(aws wafv2 list-web-acls --scope REGIONAL --region eu-central-1 --query "WebACLs[?Name=='dba-the-shield-project-waf'].ARN" --output text)
 
           cd k8s
           sed -i "s|REPLACE_WITH_ACM_ARN|$ACM_ARN|g" ingress.yaml
