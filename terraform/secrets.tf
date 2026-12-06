@@ -8,9 +8,9 @@ resource "aws_secretsmanager_secret_version" "app_secrets_value" {
   secret_id = aws_secretsmanager_secret.app_secrets.id
 
   secret_string = jsonencode({
-    POSTGRES_PASSWORD          = "mysecretpassword"
-    DATABASE_URL               = "postgres://postgres:mysecretpassword@postgres-db:5432/the_shield_db"
-    JWT_SECRET                 = "supersecretjwtkeythatnobodycanfaking123!"
-    GF_SECURITY_ADMIN_PASSWORD = "my_ultra_secure_grafana_password_2026"
+    POSTGRES_PASSWORD          = var.postgres_password
+    DATABASE_URL               = var.database_url
+    JWT_SECRET                 = var.jwt_secret
+    GF_SECURITY_ADMIN_PASSWORD = var.grafana_password
   })
 }
