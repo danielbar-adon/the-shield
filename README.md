@@ -116,5 +116,5 @@ terraform destroy -auto-approve
 ---
 
 ## 👨‍💻 Author
-**Daniel Bar-Adon** — DevOps & Cloud Engineer  
+**Daniel Bar Adon** — DevOps & Cloud Engineer  
 * https://github.com/danielbar-adon
