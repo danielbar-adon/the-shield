@@ -2,7 +2,7 @@
 
 `AWS (EKS | S3 | Lambda | WAF)` • `Terraform` • `Kubernetes` • `Docker` • `GitHub Actions` • `Node.js & TypeScript` • `Python 3.11` • `Prometheus & Grafana`
 
-**The Shield** is an end-to-end, production-grade cloud-native platform designed for secure ingestion, automated serverless compression, and asynchronous AI analysis of medical imaging records (MRI scans). Built from the ground up with **Infrastructure as Code (Terraform)**, **Amazon EKS**, **Event-Driven Microservices**, and **Zero-Trust Security**.
+**The Shield** is an end-to-end, production-style cloud-native platform designed for secure ingestion, automated serverless compression, and asynchronous AI analysis of medical imaging records (MRI scans). Built from the ground up with **Infrastructure as Code (Terraform)**, **Amazon EKS**, **Event-Driven Microservices**, and **Least-Privilege Security**.
 
 ---
 
@@ -39,11 +39,11 @@ flowchart LR
 ## 🚀 Key Engineering & Security Highlights
 
 * **100% Infrastructure as Code (Terraform):** Automated provisioning of VPC (Public & Private Subnets, NAT Gateway), EKS Cluster, Managed Node Groups, S3, Lambda, ECR, Secrets Manager, ACM, and AWS WAF.
-* **Zero-Trust IAM & IRSA (IAM Roles for Service Accounts):** Pods authenticate with AWS services via OIDC temporary credentials with least-privilege policies—eliminating hardcoded AWS access keys across the codebase.
-* **Defense-in-Depth Perimeter:** External traffic passes through **AWS WAF** and **Application Load Balancer (ALB)** with TLS encryption (`ACM`), routed internally via an **Nginx Reverse Proxy** with rate limiting and input sanitization.
+* **Least-Privilege IAM & IRSA (IAM Roles for Service Accounts):** Pods authenticate with AWS services via OIDC temporary credentials scoped strictly to the target S3 bucket—eliminating hardcoded AWS access keys across the codebase.
+* **Defense-in-Depth Perimeter:** External traffic passes through **AWS WAF** and **Application Load Balancer (ALB)** with TLS encryption (`ACM`), routed internally via an **Nginx Reverse Proxy** (handling path routing and CORS), backed by application-level rate limiting and input sanitization.
 * **Fault-Tolerant Event-Driven Pipeline:** Asynchronous decoupling via **RabbitMQ** configured with a **Dead Letter Exchange (DLX)** and **Dead Letter Queue (DLQ)** to isolate poison messages without data loss.
 * **Serverless Automation:** An event-driven **Python AWS Lambda** function (`lambda-mri/handler.py`) automatically triggers upon S3 upload (`uploads/`), compresses scans using Gzip, and archives them (`compressed/`).
-* **Automated CI/CD Pipeline:** **GitHub Actions** runs a quality gate (Python, YAML, Terraform, and TypeScript checks), builds multi-stage Docker images, pushes them to **Amazon ECR**, and performs zero-downtime rolling updates on **EKS**.
+* **Automated CI/CD Pipeline:** **GitHub Actions** runs a quality gate (Python, YAML, Terraform, and TypeScript checks), builds multi-stage Docker images, pushes them to **Amazon ECR**, and performs rolling updates on **EKS**.
 * **Full Observability & Alerting:** **Prometheus** (with custom `alert.rules.yml`) scrapes real-time application metrics visualized in **Grafana** (plus **Dozzle** for local container log streaming).
 
 ---
@@ -72,7 +72,7 @@ the-shield/
 ├── lambda-mri/          # Event-driven AWS Lambda Gzip compressor (Python 3.11)
 ├── k8s/                 # Production Kubernetes manifests (Deployments, Services, Ingress, EBS PVC)
 ├── k8s-local/           # Local Kubernetes tooling (Dozzle log viewer)
-├── nginx/               # Reverse proxy routing & rate-limiting configuration
+├── nginx/               # Reverse proxy routing & CORS configuration
 ├── prometheus/          # Prometheus scrape config, alert rules & Grafana datasource provisioning
 ├── terraform/           # Modular IaC for AWS (VPC, EKS, IRSA, S3, Lambda, WAF, ACM, Secrets)
 └── docker-compose.yml   # Local multi-container development environment
@@ -116,5 +116,5 @@ terraform destroy -auto-approve
 ---
 
 ## 👨‍💻 Author
-**Daniel Bar Adon** — DevOps & Cloud Engineer  
+**Daniel Bar Adon** — Junior DevOps & Cloud Engineer  
 * https://github.com/danielbar-adon
