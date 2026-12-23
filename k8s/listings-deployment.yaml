@@ -36,6 +36,18 @@ spec:
           image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-listings-service:latest
           ports:
             - containerPort: 3001
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 20
+            periodSeconds: 15
           env:
             - name: LISTINGS_PORT
               value: "3001"

@@ -21,6 +21,18 @@ spec:
           image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-auth-service:latest
           ports:
             - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15
           env:
             - name: AUTH_PORT
               value: "3000"

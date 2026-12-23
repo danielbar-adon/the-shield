@@ -24,6 +24,10 @@ data:
         static_configs:
           - targets: ['auth-service:80']
 
+      - job_name: 'worker-service-metrics'
+        static_configs:
+          - targets: ['worker-service:80']
+
   alert.rules.yml: |
     groups:
       - name: shield_infrastructure_alerts

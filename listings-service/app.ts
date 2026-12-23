@@ -14,7 +14,7 @@ const PORT = process.env.LISTINGS_PORT
 client.collectDefaultMetrics()
 const listingsLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
-    max: 5,
+    max: 100,
     message: {
         status: 'error',
         message: '🛡️ [DDoS Blocked] Too many attempts on medical archive! Access locked for 1 minute.'
@@ -22,7 +22,7 @@ const listingsLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req: Request) => {
-        return req.path === '/metrics' || req.headers['user-agent']?.includes('Prometheus') === true
+        return req.path === '/metrics' || req.path === '/health' || req.headers['user-agent']?.includes('Prometheus') === true
     }
 })
 app.use(listingsLimiter)

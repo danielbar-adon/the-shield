@@ -24,7 +24,25 @@ spec:
       containers:
         - name: worker-container
           image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-worker-service:latest
+          ports:
+            - containerPort: 3002
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3002
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3002
+            initialDelaySeconds: 20
+            periodSeconds: 15
           env:
+            - name: WORKER_PORT
+              value: "3002"
+            - name: PORT
+              value: "3002"
             - name: NODE_ENV
               value: production
             - name: RABBITMQ_URL
@@ -34,3 +52,17 @@ spec:
                 secretKeyRef:
                   name: the-shield-secrets
                   key: DATABASE_URL
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker-service
+spec:
+  type: ClusterIP
+  selector:
+    app: worker
+  ports:
+    - port: 80
+      targetPort: 3002

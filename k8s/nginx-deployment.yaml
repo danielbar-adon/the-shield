@@ -20,7 +20,7 @@ data:
 
             location /auth {
                 add_header 'Access-Control-Allow-Origin' '*' always;
-                add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, DELETE' always;
+                add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, PATCH, DELETE' always;
                 add_header 'Access-Control-Allow-Headers' 'Authorization, Content-Type, Accept, Origin' always;
 
                 if ($request_method = 'OPTIONS') {
@@ -32,11 +32,12 @@ data:
                 proxy_pass http://auth-service;
                 proxy_set_header Host $host;
                 proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             }
 
             location /medical-records {
                 add_header 'Access-Control-Allow-Origin' '*' always;
-                add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, DELETE' always;
+                add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, PATCH, DELETE' always;
                 add_header 'Access-Control-Allow-Headers' 'Authorization, Content-Type, Accept, Origin' always;
 
                 if ($request_method = 'OPTIONS') {
@@ -48,6 +49,7 @@ data:
                 proxy_pass http://listings-service;
                 proxy_set_header Host $host;
                 proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             }
         }
     }

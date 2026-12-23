@@ -24,13 +24,14 @@ flowchart LR
     Lambda -->|Save .gz| S3Compressed[(AWS S3 Bucket<br/>compressed/)]
     
     Listings -->|Publish Task| RMQ[[RabbitMQ + DLQ]]
-    RMQ -->|Consume Task| Worker[Worker Service<br/>Node.js + Python AI]
+    RMQ -->|Consume Task| Worker[Worker Service<br/>Node.js + Simulated Python AI]
     Worker -->|Fetch Scan| S3
     Worker -->|Update Status & Report| PG
     Worker -->|Send Diagnosis| Mail[SMTP / Email Service]
     
     Prom[Prometheus + Alert Rules] -->|Scrape /metrics| Auth
     Prom -->|Scrape /metrics| Listings
+    Prom -->|Scrape /metrics| Worker
     Grafana[Grafana Dashboards] -->|Query Metrics| Prom
 ```
 
@@ -40,10 +41,10 @@ flowchart LR
 
 * **100% Infrastructure as Code (Terraform):** Automated provisioning of VPC (Public & Private Subnets, NAT Gateway), EKS Cluster, Managed Node Groups, S3, Lambda, ECR, Secrets Manager, ACM, and AWS WAF.
 * **Least-Privilege IAM & IRSA (IAM Roles for Service Accounts):** Pods authenticate with AWS services via OIDC temporary credentials scoped strictly to the target S3 bucket—eliminating hardcoded AWS access keys across the codebase.
-* **Defense-in-Depth Perimeter:** External traffic passes through **AWS WAF** and **Application Load Balancer (ALB)** with TLS encryption (`ACM`), routed internally via an **Nginx Reverse Proxy** (handling path routing and CORS), backed by application-level rate limiting and input sanitization.
-* **Fault-Tolerant Event-Driven Pipeline:** Asynchronous decoupling via **RabbitMQ** configured with a **Dead Letter Exchange (DLX)** and **Dead Letter Queue (DLQ)** to isolate poison messages without data loss.
+* **Defense-in-Depth Perimeter & Application Security:** External traffic passes through **AWS WAF** and **Application Load Balancer (ALB)** with TLS encryption (`ACM`), routed internally via an **Nginx Reverse Proxy** (forwarding real client IPs via `X-Forwarded-For`), backed by route-specific rate limiting, input sanitization (`DOMPurify` + `Zod`), and ownership-based **IDOR protection** on medical records.
+* **Fault-Tolerant Event-Driven Pipeline:** Asynchronous decoupling via **RabbitMQ** configured with a **Dead Letter Exchange (DLX)** and **Dead Letter Queue (DLQ)** to isolate poison messages without data loss, processed asynchronously by a **Worker Service** running a **simulated Python 3.11 AI diagnostic pipeline**.
 * **Serverless Automation:** An event-driven **Python AWS Lambda** function (`lambda-mri/handler.py`) automatically triggers upon S3 upload (`uploads/`), compresses scans using Gzip, and archives them (`compressed/`).
-* **Automated CI/CD Pipeline:** **GitHub Actions** runs a quality gate (Python, YAML, Terraform, and TypeScript checks), builds multi-stage Docker images, pushes them to **Amazon ECR**, and performs rolling updates on **EKS**.
+* **Automated CI/CD Pipeline:** **GitHub Actions** runs a strict quality gate (Python, YAML, Terraform formatting, and TypeScript checks), builds multi-stage Docker images tagged by **Git Commit SHA** for deterministic rollbacks, pushes them to **Amazon ECR**, and performs rolling updates on **EKS** with liveness/readiness health probes.
 * **Full Observability & Alerting:** **Prometheus** (with custom `alert.rules.yml`) scrapes real-time application metrics visualized in **Grafana** (plus **Dozzle** for local container log streaming).
 
 ---

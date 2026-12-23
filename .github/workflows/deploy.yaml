@@ -26,7 +26,7 @@ jobs:
         run: |
           python3 -m py_compile lambda-mri/handler.py
           python3 -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('k8s/*.yaml')]"
-          terraform -chdir=terraform fmt -check -recursive || true
+          terraform -chdir=terraform fmt -check -recursive
           for service in auth-service listings-service worker-service; do
             echo "Checking TypeScript compilation for $service..."
             cd $service && npm ci && npx tsc --noEmit && cd ..
@@ -47,22 +47,22 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker build -t $ECR_REGISTRY/dba-the-shield-project-auth-service:latest ./auth-service
-          docker push $ECR_REGISTRY/dba-the-shield-project-auth-service:latest
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-auth-service:${{ github.sha }} ./auth-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-auth-service:${{ github.sha }}
 
       - name: Build, Tag, and Push Listings Service
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker build -t $ECR_REGISTRY/dba-the-shield-project-listings-service:latest ./listings-service
-          docker push $ECR_REGISTRY/dba-the-shield-project-listings-service:latest
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-listings-service:${{ github.sha }} ./listings-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-listings-service:${{ github.sha }}
 
       - name: Build, Tag, and Push Worker Service
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker build -t $ECR_REGISTRY/dba-the-shield-project-worker-service:latest ./worker-service
-          docker push $ECR_REGISTRY/dba-the-shield-project-worker-service:latest
+          docker build -t $ECR_REGISTRY/dba-the-shield-project-worker-service:${{ github.sha }} ./worker-service
+          docker push $ECR_REGISTRY/dba-the-shield-project-worker-service:${{ github.sha }}
 
       - name: Update Kubeconfig
         run: |
@@ -92,5 +92,8 @@ jobs:
           sed -i "s|REPLACE_WITH_ACM_ARN|$ACM_ARN|g" ingress.yaml
           sed -i "s|REPLACE_WITH_WAF_ARN|$WAF_ARN|g" ingress.yaml
           kubectl apply -f .
-          kubectl rollout restart deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment
+          ECR_REGISTRY="${{ steps.login-ecr.outputs.registry }}"
+          kubectl set image deployment/auth-deployment auth-container=$ECR_REGISTRY/dba-the-shield-project-auth-service:${{ github.sha }}
+          kubectl set image deployment/listings-deployment listings-container=$ECR_REGISTRY/dba-the-shield-project-listings-service:${{ github.sha }}
+          kubectl set image deployment/worker-deployment worker-container=$ECR_REGISTRY/dba-the-shield-project-worker-service:${{ github.sha }}
           kubectl rollout status deployment/auth-deployment deployment/listings-deployment deployment/worker-deployment --timeout=300s

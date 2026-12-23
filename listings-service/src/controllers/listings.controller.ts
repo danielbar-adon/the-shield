@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express"
 import { db } from "../db/index.js"
 import { listings } from "../db/schema.js"
-import { eq } from "drizzle-orm"
+import { eq, and } from "drizzle-orm"
 import { AppError } from "src/utils/appError.js"
 import { getRabbitChannel } from "src/utils/rabbit.js"
 import { logger } from "src/utils/logger.js"
@@ -71,8 +71,10 @@ export const updateMedicalRecord = async (req: Request, res: Response, next: Nex
     try {
         const { id } = req.params
         const { status } = req.body
-        if (!status) {
-            throw new AppError("Only 'status' field is allowed to be updated through this endpoint", 400)
+        const activeDoctor = (req as any).user
+        const allowedStatuses = ["pending", "processing", "completed", "failed"]
+        if (!status || !allowedStatuses.includes(status)) {
+            throw new AppError(`Invalid status. Allowed values: ${allowedStatuses.join(", ")}`, 400)
         }
         const [updatedRecord] = await db
             .update(listings)
@@ -80,10 +82,15 @@ export const updateMedicalRecord = async (req: Request, res: Response, next: Nex
                 status, 
                 updatedAt: new Date()
             }) 
-            .where(eq(listings.id, id as string))
+            .where(
+                and(
+                    eq(listings.id, id as string),
+                    eq(listings.doctorId, activeDoctor.id)
+                )
+            )
             .returning()
         if (!updatedRecord) {
-            throw new AppError("Medical record not found in hospital archive", 404)
+            throw new AppError("Medical record not found or access denied", 404)
         }
         return res.status(200).json({
             status: 'success',
