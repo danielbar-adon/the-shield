@@ -14,8 +14,6 @@ spec:
       labels:
         app: auth
     spec:
-      imagePullSecrets:
-        - name: ecr-registry-secret
       containers:
         - name: auth-container
           image: 909929450229.dkr.ecr.eu-central-1.amazonaws.com/dba-the-shield-project-auth-service:latest

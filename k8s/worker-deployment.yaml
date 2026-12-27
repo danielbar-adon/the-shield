@@ -15,8 +15,6 @@ spec:
         app: worker
     spec:
       serviceAccountName: s3-mri-sa
-      imagePullSecrets:
-        - name: ecr-registry-secret
       initContainers:                  
         - name: wait-for-infrastructure
           image: busybox:1.36
