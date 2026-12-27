@@ -10,7 +10,7 @@ import { logger } from './src/utils/logger.js'
 import { pool } from './src/db/index.js'
 
 const app = express()
-app.set('trust proxy', 1)
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1))
 const PORT = process.env.LISTINGS_PORT
 client.collectDefaultMetrics()
 const listingsLimiter = rateLimit({
