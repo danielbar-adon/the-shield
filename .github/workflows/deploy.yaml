@@ -30,7 +30,7 @@ jobs:
         run: |
           python3 -m py_compile lambda-mri/handler.py
           python3 -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('k8s/*.yaml')]"
-          terraform -chdir=terraform fmt -check -recursive
+          terraform -chdir=terraform fmt -check -diff -recursive
           for service in auth-service listings-service worker-service; do
             echo "Checking TypeScript compilation for $service..."
             cd $service && npm ci && npx tsc --noEmit && cd ..
