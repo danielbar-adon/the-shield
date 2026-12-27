@@ -1,11 +1,38 @@
 groups:
   - name: shield_infrastructure_alerts
     rules:
-      - alert: ListingsServiceCpuHighAlert
+      - alert: MicroserviceCpuHighAlert
         expr: rate(process_cpu_seconds_total[1m]) > 0.8
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "🚨 EMERGENCY: Listings Service CPU overload detected in hospital network!"
-          description: "The Listings Service container CPU utilization has exceeded 80% for more than 10 seconds continuous."
+          summary: "🚨 EMERGENCY: Microservice CPU overload detected in hospital network!"
+          description: "The microservice container CPU utilization has exceeded 80% for more than 10 seconds continuous."
+
+      - alert: RabbitMQDeadLetterQueueNotEmpty
+        expr: rabbitmq_queue_messages{queue="medical_records_dlq"} > 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 POISON MESSAGE: Dead Letter Queue (medical_records_dlq) has failed medical scans!"
+          description: "One or more medical records failed processing in Worker Service and landed in medical_records_dlq."
+
+      - alert: RabbitMQQueueBacklogHigh
+        expr: rabbitmq_queue_messages_ready{queue="medical_records_queue"} > 50
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ BACKLOG WARNING: High number of unprocessed MRI scans waiting in RabbitMQ!"
+          description: "More than 50 messages have been waiting in medical_records_queue for over 30 seconds."
+
+      - alert: RabbitMQNoActiveConsumers
+        expr: rabbitmq_queue_consumers{queue="medical_records_queue"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 WORKER DOWN: Zero active consumers connected to medical_records_queue!"
+          description: "No Worker Service instance is currently consuming messages from medical_records_queue."
