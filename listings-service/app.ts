@@ -7,6 +7,7 @@ import listingsRouter from 'src/routes/listings.router.js'
 import { globalErrorHandler } from 'src/middlewares/errorHandler.middleware.js'
 import { connectRabbitMQ } from 'src/utils/rabbit.js'
 import { logger } from './src/utils/logger.js'
+import { pool } from './src/db/index.js'
 
 const app = express()
 app.set('trust proxy', 1)
@@ -36,15 +37,33 @@ app.get('/metrics', async (req: Request, res: Response) => {
 })
 app.use('/medical-records', listingsRouter)
 app.use(globalErrorHandler)
+const initDatabase = async () => {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS the_shield_listings (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            patient_name text NOT NULL,
+            document_type text NOT NULL,
+            file_url text NOT NULL,
+            status text NOT NULL DEFAULT 'pending',
+            doctor_id uuid NOT NULL,
+            ai_result text,
+            created_at timestamp NOT NULL DEFAULT now(),
+            updated_at timestamp NOT NULL DEFAULT now()
+        );
+    `)
+    logger.info('✅ [Database] Table the_shield_listings verified/created successfully.')
+}
+
 const startServer = async () => {
-    app.listen(PORT, () => {
-        logger.info(`📋 Listings Service listening on port ${PORT}`)
-    })
     try {
+        await initDatabase()
+        app.listen(PORT, () => {
+            logger.info(`📋 Listings Service listening on port ${PORT}`)
+        })
         await connectRabbitMQ()
     }
     catch(error) {
-        logger.error(`⚠️ [Infrastructure Warning] RabbitMQ is still bootstrapping, retry loop handling in background: ${error}`)
+        logger.error(`⚠️ [Infrastructure Warning] Startup failed: ${error}`)
         process.exit(1)
     }
 }
